@@ -1,0 +1,26 @@
+name: build
+
+on:
+  pull_request:
+  push:
+    branches: [fix/dependency-security-updates]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - uses: nuget/setup-nuget@v2
+      - name: Restore
+        run: nuget restore src/MvcTraining.sln
+      - name: Restore .NET Framework 4.5 reference assemblies
+        run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net45 -Version 1.0.3 -OutputDirectory ${{ runner.temp }}\refasm
+      - name: Build
+        run: msbuild src/MvcTraining.sln /p:Configuration=Release /m "/p:TargetFrameworkRootPath=${{ runner.temp }}\refasm\Microsoft.NETFramework.ReferenceAssemblies.net45.1.0.3\build\"

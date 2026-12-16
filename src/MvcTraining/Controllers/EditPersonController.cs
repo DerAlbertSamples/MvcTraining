@@ -4,8 +4,8 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
 using System.Web.Mvc;
-using AutoMapper;
 using MvcTraining.Entities;
+using MvcTraining.Mappings;
 using MvcTraining.Models;
 
 namespace MvcTraining.Controllers
@@ -57,7 +57,7 @@ namespace MvcTraining.Controllers
         {
             if (ModelState.IsValid)
             {
-                DbContext.People.Add(Mapper.Map<Person>(model));
+                DbContext.People.Add(model.ToPerson());
                 await DbContext.SaveChangesAsync();
                 return RedirectToAction("Index");
             }
@@ -67,7 +67,7 @@ namespace MvcTraining.Controllers
         public async Task<ActionResult> Edit(long id)
         {
             var person = await GetPerson(id);
-            return View(Mapper.Map<EditPersonModel>(person));
+            return View(person.ToEditPersonModel());
         }
 
 
@@ -77,7 +77,7 @@ namespace MvcTraining.Controllers
             if (ModelState.IsValid)
             {
                 var person = await GetPerson(id);
-                Mapper.Map(model, person);
+                model.ApplyTo(person);
                 await DbContext.SaveChangesAsync();
                 return RedirectToAction("Index");
             }

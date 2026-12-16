@@ -1,9 +1,9 @@
 ﻿using System.Data.Entity;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Web.Mvc;
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
 using MvcTraining.Entities;
+using MvcTraining.Mappings;
 using MvcTraining.Models;
 
 namespace MvcTraining.Controllers
@@ -13,8 +13,12 @@ namespace MvcTraining.Controllers
         public async Task<ActionResult> Index()
         {
             return View(await DbContext.Companies
-                .Project()
-                .To<IndexCompanyModel>().ToListAsync());
+                .Select(c => new IndexCompanyModel
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    AddressCity = c.Address.City
+                }).ToListAsync());
         }
 
         public ActionResult Create()
@@ -27,7 +31,7 @@ namespace MvcTraining.Controllers
         {
             if (ModelState.IsValid)
             {
-                var company = Mapper.Map<Company>(model);
+                var company = model.ToCompany();
                 DbContext.Companies.Add(company);
                 await DbContext.SaveChangesAsync();
                 return RedirectToAction("Index");
@@ -38,7 +42,7 @@ namespace MvcTraining.Controllers
         public async Task<ActionResult> Edit(long id)
         {
             var company = await GetCompanyAsync(id);
-            return View(Mapper.Map<EditCompanyModel>(company));
+            return View(company.ToEditCompanyModel());
         }
 
         private async Task<Company> GetCompanyAsync(long id)
@@ -53,7 +57,7 @@ namespace MvcTraining.Controllers
             if (ModelState.IsValid)
             {
                 var company = await GetCompanyAsync(id);
-                Mapper.Map(model, company);
+                model.ApplyTo(company);
                 await DbContext.SaveChangesAsync();
                 return RedirectToAction("Index");
             }
